@@ -1,0 +1,6 @@
+{
+  "name": "Quantum Analyzer",
+  "description": "Quantum Resonansi Magnetic Analistic — aplikasi pemeriksaan 30 organ tubuh termasuk gula darah, kolesterol total, asam urat, vitamin, kalsium, zinc, dan tulang lengkap dengan saran kesehatan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
