@@ -51,7 +51,8 @@ jobs:
         run: npm run build
 
       - name: Create EXE
-        run: npx electron-builder --win nsis --ia32 --config.directories.output=dist-electron
+        run: npx electron-builder --win nsis --ia32 --publish never
+           --config.directories.output=dist-electron
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
