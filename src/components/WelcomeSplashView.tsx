@@ -6,7 +6,7 @@ interface WelcomeSplashViewProps {
 }
 
 const EMBLEM_SRC =
-  '/assets/aistudio/file_0000000098488211a27a828fe0b367ba_2cc3bda8.png';
+  './assets/aistudio/file_0000000098488211a27a828fe0b367ba_2cc3bda8.png';
 
 export const WelcomeSplashView: React.FC<WelcomeSplashViewProps> = ({ onConnect }) => {
   const [usbState, setUsbState] = useState<QrmaUsbState>(() => qrmaUsb.getState());
