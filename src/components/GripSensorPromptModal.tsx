@@ -5,11 +5,17 @@ import gripRodGuideImg from '../assets/images/grip_rod_guide_hd_1797242558221.jp
 interface GripSensorPromptModalProps {
   open: boolean;
   onClose: () => void;
+  usbConnected?: boolean;
+  usbError?: string;
+  onConnectUsb?: () => void;
 }
 
 export const GripSensorPromptModal: React.FC<GripSensorPromptModalProps> = ({
   open,
   onClose,
+  usbConnected = false,
+  usbError = '',
+  onConnectUsb,
 }) => {
   useEffect(() => {
     if (!open) return;
@@ -31,7 +37,7 @@ export const GripSensorPromptModal: React.FC<GripSensorPromptModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-[30vw] bg-white border border-slate-300 rounded shadow-[0_20px_50px_rgba(0,0,0,0.55)] overflow-hidden"
+        className="relative w-[min(420px,42vw)] min-w-[260px] bg-white border border-slate-300 rounded shadow-[0_20px_50px_rgba(0,0,0,0.55)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -49,6 +55,31 @@ export const GripSensorPromptModal: React.FC<GripSensorPromptModalProps> = ({
           referrerPolicy="no-referrer"
           className="w-full h-auto block object-contain"
         />
+
+        <div className="bg-[#053585] px-3 py-2 flex items-center justify-between gap-2 text-white">
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold leading-tight">
+              {usbConnected
+                ? 'USB terhubung — silakan genggam batang sensor.'
+                : 'USB alat belum tersambung.'}
+            </div>
+            {!usbConnected && usbError && (
+              <div className="text-[10px] text-amber-200 leading-tight mt-0.5 truncate">
+                {usbError}
+              </div>
+            )}
+          </div>
+
+          {!usbConnected && onConnectUsb && (
+            <button
+              type="button"
+              onClick={onConnectUsb}
+              className="px-2.5 py-1 rounded bg-white text-[#073a8a] text-[10px] font-bold hover:bg-sky-50 shrink-0 cursor-pointer whitespace-nowrap"
+            >
+              Sambungkan USB
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

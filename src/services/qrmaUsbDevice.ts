@@ -242,7 +242,13 @@ class QrmaUsbDriver {
     hid?.addEventListener?.('connect', (ev) => {
       const dev = ev.device;
       if (dev && dev.vendorId === QRMA_USB_VENDOR_ID && dev.productId === QRMA_USB_PRODUCT_ID) {
-        void this.attachHidDevice(dev);
+        void this.attachHidDevice(dev).catch((err) => {
+          const msg = err instanceof Error ? err.message : '';
+          this.emit({
+            status: 'error',
+            errorMessage: msg || 'Gagal membuka perangkat USB HID QRMA 999 saat tersambung.',
+          });
+        });
       }
     });
 
@@ -264,7 +270,13 @@ class QrmaUsbDriver {
     usb?.addEventListener?.('connect', (ev) => {
       const dev = ev.device;
       if (dev && dev.vendorId === QRMA_USB_VENDOR_ID && dev.productId === QRMA_USB_PRODUCT_ID) {
-        void this.attachUsbDevice(dev);
+        void this.attachUsbDevice(dev).catch((err) => {
+          const msg = err instanceof Error ? err.message : '';
+          this.emit({
+            status: 'error',
+            errorMessage: msg || 'Gagal membuka perangkat WebUSB QRMA 999 saat tersambung.',
+          });
+        });
       }
     });
 
@@ -299,7 +311,7 @@ class QrmaUsbDriver {
   }
 
   private handleIncomingPacket(bytes: Uint8Array) {
-    if (bytes.length === 0) return;
+    if (bytes.length < 2) return;
     // Capture shows 8-byte [0x08, sensorVal, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06]
     // In WebHID with reportId 0x08 stripped (7 bytes), byte 0 is sensorVal; otherwise byte 1 is sensorVal.
     let sensorVal = bytes[0];
@@ -642,17 +654,29 @@ class QrmaUsbDriver {
           }
           return true;
         } catch {
-          this.cleanupDevices();
-          this.emit({
-            status: 'disconnected',
-            transport: null,
-            deviceName: '',
-            probeTouched: false,
-            sensorPacketReceived: false,
-            lastSensorAt: 0,
-            errorMessage: 'Sambungan USB QRMA 999 terputus saat mengirim perintah lampu.',
-          });
-          return false;
+          // Fallback once with the alternate reportId (0 <-> 1) for QRMA 999 descriptor revisions
+          try {
+            if (this.hidOutReportId === 1) {
+              await this.hidDevice.sendReport(0, frame8Bytes);
+              this.hidOutReportId = 0;
+            } else {
+              await this.hidDevice.sendReport(1, frame8Bytes.slice(1));
+              this.hidOutReportId = 1;
+            }
+            return true;
+          } catch {
+            this.cleanupDevices();
+            this.emit({
+              status: 'disconnected',
+              transport: null,
+              deviceName: '',
+              probeTouched: false,
+              sensorPacketReceived: false,
+              lastSensorAt: 0,
+              errorMessage: 'Sambungan USB QRMA 999 terputus saat mengirim perintah lampu.',
+            });
+            return false;
+          }
         }
       }
 

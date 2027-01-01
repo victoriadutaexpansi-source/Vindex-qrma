@@ -28,29 +28,160 @@
   clip-path: polygon(4% 0%, 96% 0%, 100% 100%, 0% 100%);
 }
 
-/* Natural rhythmic pulse directly on the scanned anatomical organ tissue */
+/* Realistic rhythmic organ pulse animations during active scanning */
 @keyframes organNaturalBeat {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1) contrast(1.03);
+  }
+  20% {
+    transform: scale(1.1);
+    filter: brightness(1.22) contrast(1.1);
+  }
+  42% {
+    transform: scale(1.02);
+    filter: brightness(1.05) contrast(1.04);
+  }
+  62% {
+    transform: scale(1.07);
+    filter: brightness(1.16) contrast(1.08);
+  }
+  82% {
+    transform: scale(1.0);
+    filter: brightness(1.0);
+  }
+}
+
+.organ-natural-beat {
+  animation: organNaturalBeat 0.92s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform, filter;
+}
+
+/* Authentic lub-dub cardiac contraction for Heart & Vascular scans */
+@keyframes organCardiacBeat {
   0%,
   100% {
     transform: scale(1);
     filter: brightness(1) contrast(1.04);
   }
-  30% {
+  12% {
     transform: scale(1.13);
-    filter: brightness(1.18) contrast(1.08);
+    filter: brightness(1.26) contrast(1.12) saturate(1.18);
   }
-  55% {
-    transform: scale(1.03);
+  24% {
+    transform: scale(1.01);
     filter: brightness(1.04) contrast(1.04);
   }
-  75% {
+  36% {
     transform: scale(1.08);
-    filter: brightness(1.12) contrast(1.06);
+    filter: brightness(1.18) contrast(1.09) saturate(1.12);
+  }
+  52% {
+    transform: scale(1);
+    filter: brightness(1);
   }
 }
 
-.organ-natural-beat {
-  animation: organNaturalBeat 0.95s ease-in-out infinite;
+.organ-cardiac-beat {
+  animation: organCardiacBeat 0.85s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+  will-change: transform, filter;
+}
+
+/* Smooth inhale-exhale thoracic expansion for Lungs */
+@keyframes organLungBreath {
+  0%,
+  100% {
+    transform: scale(1, 1);
+    filter: brightness(1) contrast(1.04);
+  }
+  45% {
+    transform: scale(1.075, 1.055);
+    filter: brightness(1.18) contrast(1.08);
+  }
+  55% {
+    transform: scale(1.07, 1.05);
+    filter: brightness(1.16) contrast(1.08);
+  }
+}
+
+.organ-lung-breath {
+  animation: organLungBreath 2.6s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+/* Vivid orange-red blinking highlight for the active organ on the transparent body during scan */
+@keyframes organOrangeRedBlink {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: translate(-50%, -50%) scale(0.95);
+    filter: brightness(0.95) saturate(1.1);
+  }
+  42% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.12);
+    filter: brightness(1.38) saturate(1.55);
+  }
+  60% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(1.04);
+    filter: brightness(1.2) saturate(1.35);
+  }
+}
+
+.organ-orange-red-blink {
+  animation: organOrangeRedBlink 0.88s ease-in-out infinite;
+  will-change: transform, opacity, filter;
+}
+
+/* Ambient orange-red blink across internal organs of the transparent body silhouette */
+@keyframes organTorsoRedGlow {
+  0%,
+  100% {
+    opacity: 0.16;
+    filter: sepia(1) hue-rotate(-34deg) saturate(4.2) brightness(0.92) contrast(1.18);
+  }
+  50% {
+    opacity: 0.78;
+    filter: sepia(1) hue-rotate(-38deg) saturate(5.2) brightness(1.25) contrast(1.28);
+  }
+}
+
+.organ-torso-red-glow {
+  animation: organTorsoRedGlow 1.15s ease-in-out infinite;
+  will-change: opacity, filter;
+}
+
+/* Staggered medical terminology & numeric telemetry fade-in along left/right of body */
+@keyframes medicalReadoutEnterLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes medicalReadoutEnterRight {
+  0% {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.medical-readout-left {
+  animation: medicalReadoutEnterLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.medical-readout-right {
+  animation: medicalReadoutEnterRight 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes qrmaUsbBlink {

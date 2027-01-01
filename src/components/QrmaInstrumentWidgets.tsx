@@ -2,10 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { QrmaUsbState } from '../services/qrmaUsbDevice';
 import { OrganReport } from '../types/quantum';
 import {
-  ORGAN_VIDEO_SRC,
+  ORGAN_SCAN_IMAGES,
   getOrganVisualMapping,
   getZoomedOrganMask,
-  useOrganVideoFrames,
 } from '../utils/organFrameMap';
 
 /* 1. Classic Green-Grid Oscilloscope with Yellow Bio-Magnetic Waveform */
@@ -274,91 +273,89 @@ export const VerticalLevelBar: React.FC<{
   );
 };
 
-/* 5. Real-Time Anatomical Organ Viewport synced to the scanned organ (natural tissue beat, zero red paint) */
+/* 5. High-Resolution 16:9 Coronal Organ Viewport with realistic per-organ pulsing during scan */
 export const OrganXrayViewport: React.FC<{
   organ: OrganReport;
   isScanning: boolean;
   scanProgress: number;
 }> = ({ organ, isScanning, scanProgress }) => {
-  const frames = useOrganVideoFrames();
   const mapping = getOrganVisualMapping(organ.id);
   const mask = getZoomedOrganMask(mapping.shapeKind);
   const pulseTargets = mask.targets ?? [mask];
-  const frameSrc = frames[mapping.shot];
+  const frameSrc = ORGAN_SCAN_IMAGES[mapping.shot];
+
+  const pulseClass =
+    mapping.shapeKind === 'heart' || mapping.shapeKind === 'vascular'
+      ? 'organ-cardiac-beat'
+      : mapping.shapeKind === 'lungs'
+      ? 'organ-lung-breath'
+      : 'organ-natural-beat';
+
   const sweepY = isScanning
     ? mapping.shapeKind === 'eyes'
-      ? 37.5 + Math.sin(scanProgress * 0.7) * 4
+      ? 48 + Math.sin(scanProgress * 0.7) * 5
       : (scanProgress * 2.3) % 100
     : mask.cy;
 
   return (
-    <div className="relative w-full h-full min-h-[195px] bg-[#061838] border border-sky-200/45 overflow-hidden">
-      {/* Centered 1:1 square stage matching the 512x512 anatomical frame coordinates */}
-      {frameSrc ? (
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-h-full aspect-square pointer-events-none">
-          <img
-            src={frameSrc}
-            alt={`Anatomi ${organ.name}`}
-            className="absolute inset-0 w-full h-full object-cover brightness-100 contrast-105"
-          />
+    <div className="relative w-full h-full min-h-0 bg-[#0e1e2b] border border-sky-200/45 overflow-hidden flex items-center justify-center">
+      {/* Centered 16:9 stage matching exact 1344x756 source dimensions so coordinates hit the exact organ */}
+      <div className="relative w-full aspect-[16/9] max-h-full pointer-events-none overflow-hidden">
+        <img
+          src={frameSrc}
+          alt={`Anatomi ${organ.name}`}
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover brightness-100 contrast-105"
+        />
 
-          {/* Localized Organ Layer(s): only the scanned organ area(s) beat/pulse during scanning */}
-          {isScanning &&
-            pulseTargets.map((target, idx) => {
-              const maskGradient = `radial-gradient(ellipse ${target.rx * 1.45}% ${target.ry * 1.45}% at ${target.cx}% ${target.cy}%, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 78%)`;
-              return (
-                <React.Fragment key={idx}>
-                  <img
-                    src={frameSrc}
-                    alt=""
+        {/* Localized Organ Layer(s): only the scanned organ area pulses realistically during scanning */}
+        {isScanning &&
+          pulseTargets.map((target, idx) => {
+            const maskGradient = `radial-gradient(ellipse ${target.rx * 1.45}% ${target.ry * 1.45}% at ${target.cx}% ${target.cy}%, rgba(0,0,0,1) 48%, rgba(0,0,0,0) 80%)`;
+            return (
+              <React.Fragment key={idx}>
+                <img
+                  src={frameSrc}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 w-full h-full object-cover ${pulseClass}`}
+                  style={{
+                    transformOrigin: `${target.cx}% ${target.cy}%`,
+                    maskImage: maskGradient,
+                    WebkitMaskImage: maskGradient,
+                  }}
+                />
+                {mapping.shapeKind === 'eyes' && (
+                  <div
                     aria-hidden="true"
-                    className="absolute inset-0 w-full h-full object-cover organ-natural-beat"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/85 shadow-[0_0_12px_rgba(56,189,248,0.85)] organ-natural-beat"
                     style={{
-                      transformOrigin: `${target.cx}% ${target.cy}%`,
-                      maskImage: maskGradient,
-                      WebkitMaskImage: maskGradient,
+                      left: `${target.cx}%`,
+                      top: `${target.cy}%`,
+                      width: `${target.rx * 2}%`,
+                      height: `${target.ry * 2}%`,
+                      background:
+                        'radial-gradient(circle, rgba(125,211,252,0.34) 0%, rgba(56,189,248,0.12) 58%, rgba(56,189,248,0) 78%)',
                     }}
                   />
-                  {mapping.shapeKind === 'eyes' && (
-                    <div
-                      aria-hidden="true"
-                      className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/80 shadow-[0_0_12px_rgba(56,189,248,0.85)] organ-natural-beat"
-                      style={{
-                        left: `${target.cx}%`,
-                        top: `${target.cy}%`,
-                        width: `${target.rx * 2}%`,
-                        height: `${target.ry * 2}%`,
-                        background:
-                          'radial-gradient(circle, rgba(125,211,252,0.34) 0%, rgba(56,189,248,0.12) 58%, rgba(56,189,248,0) 78%)',
-                      }}
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
+                )}
+              </React.Fragment>
+            );
+          })}
 
-          {/* Sweeping Cyan Scanner Beam aligned 1:1 with frame coordinates */}
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 z-10 w-full h-full pointer-events-none"
-          >
-            <g transform={`translate(0, ${sweepY})`}>
-              <line x1="0" y1="0" x2="100" y2="0" stroke="#7dd3fc" strokeWidth="1.2" opacity="0.9" />
-              <rect x="0" y="-2.2" width="100" height="4.4" fill="#38bdf8" opacity="0.18" />
-            </g>
-          </svg>
-        </div>
-      ) : (
-        <video
-          src={ORGAN_VIDEO_SRC}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none"
-        />
-      )}
+        {/* Subtle Cyan Scanner Beam sweeping aligned 1:1 with the 16:9 image */}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 z-10 w-full h-full pointer-events-none"
+        >
+          <g transform={`translate(0, ${sweepY})`}>
+            <line x1="0" y1="0" x2="100" y2="0" stroke="#7dd3fc" strokeWidth="1" opacity="0.88" />
+            <rect x="0" y="-2" width="100" height="4" fill="#38bdf8" opacity="0.18" />
+          </g>
+        </svg>
+      </div>
 
       {/* Top micro region tag */}
       <div className="pointer-events-none absolute top-1.5 left-1.5 z-20 bg-[#051a3d]/85 border border-sky-300/40 rounded px-1.5 py-0.5 text-[10px] font-medium text-sky-100">
@@ -396,11 +393,11 @@ export const TestItemIndicator: React.FC<{
   ];
 
   return (
-    <div className="bg-[#0e57bd]/80 border border-sky-200/40 p-2.5 flex flex-col gap-2">
-      <div className="bg-[#d6e4f7] text-[#072654] text-[10px] font-bold tracking-wide text-center py-0.5 uppercase">
-        TEST ITEM INDICATOR
+    <div className="flex-1 min-h-0 bg-[#0e57bd]/80 border border-sky-200/40 p-1.5 lg:p-2.5 flex flex-col gap-1 lg:gap-2 overflow-hidden">
+      <div className="bg-[#d6e4f7] text-[#072654] text-[8.5px] lg:text-[9.5px] font-bold tracking-wide text-center py-0.5 uppercase shrink-0 truncate px-1">
+        INDIKATOR INDEKS KESEHATAN
       </div>
-      <div className="grid grid-cols-7 gap-1.5 h-[108px] px-1">
+      <div className="flex-1 min-h-0 grid grid-cols-7 gap-1 lg:gap-1.5 px-0.5">
         {baseValues.map((base, idx) => {
           const param = organ.parameters[idx % organ.parameters.length];
           const paramRatio = param
@@ -439,12 +436,12 @@ export const MagneticWaveGauge: React.FC<{
   const needleAngle = Math.max(-72, Math.min(72, baseAngle + wobble));
 
   return (
-    <div className="bg-[#0e57bd]/80 border border-sky-200/40 p-2.5 flex flex-col gap-2">
-      <div className="bg-[#d6e4f7] text-[#072654] text-[9.5px] font-bold tracking-wide text-center py-0.5 uppercase leading-tight">
+    <div className="flex-1 min-h-0 bg-[#0e57bd]/80 border border-sky-200/40 p-1.5 lg:p-2.5 flex flex-col gap-1 lg:gap-2 overflow-hidden">
+      <div className="bg-[#d6e4f7] text-[#072654] text-[8px] lg:text-[9.5px] font-bold tracking-wide text-center py-0.5 uppercase leading-tight shrink-0 truncate">
         HUMAN MAGNETIC FIELD INFORMATION WAVES
       </div>
-      <div className="flex items-center justify-center py-1">
-        <svg viewBox="0 0 180 96" className="w-full max-w-[175px] h-auto">
+      <div className="flex-1 min-h-0 flex items-center justify-center">
+        <svg viewBox="0 0 180 96" className="w-full h-full max-w-[175px] max-h-[115px]">
           {/* Green arc */}
           <path
             d="M 22 82 A 72 72 0 0 1 65 21"
@@ -681,3 +678,334 @@ export const SystemDataLogPanel: React.FC<{
     </div>
   );
 };
+
+/* 9. Real-Time EKG (ECG Lead II) & SpO2 Plethysmograph Monitor */
+function sampleEcgLeadII(phase: number): number {
+  // phase in [0, 1): classic P-Q-R-S-T complex morphology
+  const gaussian = (x: number, mu: number, sigma: number, amp: number) =>
+    amp * Math.exp(-Math.pow((x - mu) / sigma, 2) * 0.5);
+
+  return (
+    gaussian(phase, 0.16, 0.026, 0.16) + // P wave
+    gaussian(phase, 0.275, 0.011, -0.14) + // Q dip
+    gaussian(phase, 0.305, 0.013, 0.96) + // R spike
+    gaussian(phase, 0.34, 0.012, -0.28) + // S dip
+    gaussian(phase, 0.56, 0.048, 0.28) // T wave
+  );
+}
+
+function sampleSpo2Pleth(phase: number): number {
+  // Arterial pulse wave delayed ~0.18 cycle after R-peak with dicrotic notch
+  const p = (phase + 0.82) % 1;
+  if (p < 0.14) {
+    // Rapid systolic upstroke
+    return -0.52 + 1.24 * Math.sin((p / 0.14) * (Math.PI / 2));
+  }
+  if (p < 0.34) {
+    // Initial systolic decline toward dicrotic notch
+    const t = (p - 0.14) / 0.2;
+    return 0.72 - 0.54 * t;
+  }
+  if (p < 0.44) {
+    // Dicrotic notch bump
+    const t = (p - 0.34) / 0.1;
+    return 0.18 + 0.14 * Math.sin(t * Math.PI);
+  }
+  // Smooth diastolic decay
+  const t = (p - 0.44) / 0.56;
+  return 0.18 - 0.7 * (1 - Math.exp(-2.6 * t)) / (1 - Math.exp(-2.6));
+}
+
+export const EkgSpo2Monitor: React.FC<{
+  organ: OrganReport;
+  isScanning: boolean;
+  tickSeed: number;
+  usbConnected?: boolean;
+  usbSensorValue?: number;
+}> = ({ organ, isScanning, tickSeed, usbConnected = false, usbSensorValue = 0x9d }) => {
+  const ekgCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const spo2CanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const baseBpm = Math.max(62, Math.min(92, Math.round(72 + (100 - organ.overallScore) * 0.22)));
+  const liveBpm = isScanning
+    ? Math.max(64, Math.min(104, baseBpm + Math.round(Math.sin(tickSeed * 0.25) * 3)))
+    : baseBpm;
+  const baseSpo2 = organ.status === 'normal' ? 98 : organ.status === 'perhatian' ? 97 : 96;
+  const liveSpo2 = isScanning
+    ? Math.max(95, Math.min(100, baseSpo2 + (tickSeed % 17 === 0 ? -1 : tickSeed % 23 === 0 ? 1 : 0)))
+    : baseSpo2;
+  const perfusionIndex = isScanning
+    ? (3.6 + Math.sin(tickSeed * 0.3) * 0.5).toFixed(1)
+    : '3.4';
+
+  const stateRef = useRef({ liveBpm, isScanning, usbConnected, usbSensorValue });
+  useEffect(() => {
+    stateRef.current = { liveBpm, isScanning, usbConnected, usbSensorValue };
+  }, [liveBpm, isScanning, usbConnected, usbSensorValue]);
+
+  useEffect(() => {
+    const ekgCanvas = ekgCanvasRef.current;
+    const spo2Canvas = spo2CanvasRef.current;
+    if (!ekgCanvas || !spo2Canvas) return;
+    const ekgCtx = ekgCanvas.getContext('2d');
+    const spo2Ctx = spo2Canvas.getContext('2d');
+    if (!ekgCtx || !spo2Ctx) return;
+
+    let rafId = 0;
+    let lastTime = 0;
+    let cardiacPhase = 0;
+    const sampleCount = 340;
+    let cursor = 0;
+
+    // Pre-fill buffers so both waveforms appear full and crisp immediately on load
+    const ekgBuf = new Array<number>(sampleCount).fill(0).map((_, i) => {
+      const p = (i / 56) % 1;
+      return sampleEcgLeadII(p) * 0.85;
+    });
+    const spo2Buf = new Array<number>(sampleCount).fill(0).map((_, i) => {
+      const p = (i / 56) % 1;
+      return sampleSpo2Pleth(p) * 0.82;
+    });
+
+    const drawGrid = (
+      ctx: CanvasRenderingContext2D,
+      w: number,
+      h: number,
+      color: string,
+      majorColor: string
+    ) => {
+      const step = 12;
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += step) {
+        ctx.strokeStyle = (x / step) % 4 === 0 ? majorColor : color;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += step) {
+        ctx.strokeStyle = (y / step) % 2 === 0 ? majorColor : color;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    };
+
+    const drawTrace = (
+      ctx: CanvasRenderingContext2D,
+      w: number,
+      h: number,
+      buf: number[],
+      headIdx: number,
+      strokeColor: string,
+      glowColor: string,
+      baselineY: number,
+      scaleY: number
+    ) => {
+      const gap = 8;
+      ctx.save();
+      ctx.lineWidth = 1.9;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 5;
+      ctx.strokeStyle = strokeColor;
+
+      // Draw older segment after sweep bar
+      ctx.beginPath();
+      let started = false;
+      for (let i = headIdx + gap; i < buf.length; i++) {
+        const x = (i / (buf.length - 1)) * w;
+        const y = baselineY - buf[i] * scaleY;
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+
+      // Draw newest segment up to sweep head
+      ctx.beginPath();
+      started = false;
+      for (let i = 0; i <= headIdx; i++) {
+        const x = (i / (buf.length - 1)) * w;
+        const y = baselineY - buf[i] * scaleY;
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+
+      // Bright leading sweep dot
+      const hx = (headIdx / (buf.length - 1)) * w;
+      const hy = baselineY - buf[headIdx] * scaleY;
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(hx, hy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const render = (now: number) => {
+      if (lastTime === 0) lastTime = now;
+      const dtSec = Math.min(0.08, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const {
+        liveBpm: bpm,
+        isScanning: scanning,
+        usbConnected: hwConnected,
+        usbSensorValue: hwSensor,
+      } = stateRef.current;
+
+      if (scanning) {
+        const hwFactor = hwConnected
+          ? Math.max(0.75, Math.min(1.15, (175 - hwSensor) / 120))
+          : 1;
+        const ekgAmp = 0.96 * hwFactor;
+        const spo2Amp = 0.92 * hwFactor;
+
+        const beatsPerSec = bpm / 60;
+        const advanceSamples = Math.max(1, Math.round(dtSec * 48));
+        const dPhase = (dtSec * beatsPerSec) / advanceSamples;
+
+        for (let s = 0; s < advanceSamples; s++) {
+          cardiacPhase = (cardiacPhase + dPhase) % 1;
+          cursor = (cursor + 1) % sampleCount;
+          const microNoise = Math.sin(now * 0.04 + cursor) * 0.015;
+          ekgBuf[cursor] = sampleEcgLeadII(cardiacPhase) * ekgAmp + microNoise;
+          spo2Buf[cursor] = sampleSpo2Pleth(cardiacPhase) * spo2Amp;
+        }
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Draw EKG Canvas
+      const ew = ekgCanvas.clientWidth || 380;
+      const eh = ekgCanvas.clientHeight || 58;
+      if (ekgCanvas.width !== ew * dpr || ekgCanvas.height !== eh * dpr) {
+        ekgCanvas.width = ew * dpr;
+        ekgCanvas.height = eh * dpr;
+      }
+      ekgCtx.save();
+      ekgCtx.scale(dpr, dpr);
+      ekgCtx.fillStyle = '#05150c';
+      ekgCtx.fillRect(0, 0, ew, eh);
+      drawGrid(ekgCtx, ew, eh, 'rgba(34, 197, 94, 0.14)', 'rgba(34, 197, 94, 0.28)');
+      drawTrace(
+        ekgCtx,
+        ew,
+        eh,
+        ekgBuf,
+        cursor,
+        scanning ? '#22ff66' : 'rgba(34, 255, 102, 0.65)',
+        scanning ? 'rgba(34, 255, 102, 0.85)' : 'rgba(34, 255, 102, 0.25)',
+        eh * 0.64,
+        eh * 0.52
+      );
+      ekgCtx.restore();
+
+      // Draw SpO2 Plethysmograph Canvas
+      const sw = spo2Canvas.clientWidth || 380;
+      const sh = spo2Canvas.clientHeight || 58;
+      if (spo2Canvas.width !== sw * dpr || spo2Canvas.height !== sh * dpr) {
+        spo2Canvas.width = sw * dpr;
+        spo2Canvas.height = sh * dpr;
+      }
+      spo2Ctx.save();
+      spo2Ctx.scale(dpr, dpr);
+      spo2Ctx.fillStyle = '#041322';
+      spo2Ctx.fillRect(0, 0, sw, sh);
+      drawGrid(spo2Ctx, sw, sh, 'rgba(56, 189, 248, 0.13)', 'rgba(56, 189, 248, 0.25)');
+      drawTrace(
+        spo2Ctx,
+        sw,
+        sh,
+        spo2Buf,
+        cursor,
+        scanning ? '#38bdf8' : 'rgba(56, 189, 248, 0.65)',
+        scanning ? 'rgba(56, 189, 248, 0.85)' : 'rgba(56, 189, 248, 0.25)',
+        sh * 0.56,
+        sh * 0.54
+      );
+      spo2Ctx.restore();
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-1 min-w-0">
+      {/* EKG Channel */}
+      <div className="bg-[#061838]/70 border border-emerald-400/35 p-0.5 lg:p-1 flex items-stretch gap-1 min-w-0">
+        <div className="w-[62px] lg:w-[68px] bg-[#05150c] border border-emerald-400/30 px-1 py-0.5 flex flex-col justify-between shrink-0">
+          <div className="flex items-center justify-between text-[7.5px] lg:text-[8.5px] font-bold tracking-wider text-emerald-300 uppercase leading-none">
+            <span>EKG II</span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${
+                isScanning ? 'animate-pulse' : ''
+              }`}
+            />
+          </div>
+          <div className="flex items-baseline gap-0.5 font-mono tabular-nums">
+            <span className="text-sm lg:text-lg font-bold leading-none text-[#22ff66]">
+              {liveBpm}
+            </span>
+            <span className="text-[7.5px] lg:text-[8.5px] text-emerald-200/80">bpm</span>
+          </div>
+          <div className="text-[7px] lg:text-[7.5px] font-mono text-emerald-300/75 leading-none truncate">
+            {isScanning ? 'AKTIF' : 'SIAGA'}
+          </div>
+        </div>
+        <div className="flex-1 min-w-0 border border-emerald-400/25 bg-[#05150c] overflow-hidden">
+          <canvas
+            ref={ekgCanvasRef}
+            className="w-full h-[38px] md:h-[48px] lg:h-[62px] xl:h-[70px] block"
+            aria-label="Gelombang EKG Lead II"
+          />
+        </div>
+      </div>
+
+      {/* SpO2 Plethysmograph Channel */}
+      <div className="bg-[#061838]/70 border border-sky-400/35 p-0.5 lg:p-1 flex items-stretch gap-1 min-w-0">
+        <div className="w-[62px] lg:w-[68px] bg-[#041322] border border-sky-400/30 px-1 py-0.5 flex flex-col justify-between shrink-0">
+          <div className="flex items-center justify-between text-[7.5px] lg:text-[8.5px] font-bold tracking-wider text-sky-300 uppercase leading-none">
+            <span>SpO₂</span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full bg-sky-400 ${
+                isScanning ? 'animate-pulse' : ''
+              }`}
+            />
+          </div>
+          <div className="flex items-baseline gap-0.5 font-mono tabular-nums">
+            <span className="text-sm lg:text-lg font-bold leading-none text-[#38bdf8]">
+              {liveSpo2}
+            </span>
+            <span className="text-[8px] lg:text-[9px] text-sky-200/85">%</span>
+          </div>
+          <div className="text-[7px] lg:text-[7.5px] font-mono text-sky-300/75 leading-none truncate">
+            PI {perfusionIndex}%
+          </div>
+        </div>
+        <div className="flex-1 min-w-0 border border-sky-400/25 bg-[#041322] overflow-hidden">
+          <canvas
+            ref={spo2CanvasRef}
+            className="w-full h-[38px] md:h-[48px] lg:h-[62px] xl:h-[70px] block"
+            aria-label="Gelombang SpO2 Plethysmograph"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+

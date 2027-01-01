@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Usb } from 'lucide-react';
+import { Check } from 'lucide-react';
 import {
   DEFAULT_PATIENT,
   generateQuantumScan,
@@ -14,14 +14,10 @@ import {
 import { PatientProfile, ScanRecord } from './types/quantum';
 import { QuantumBody3D } from './components/QuantumBody3D';
 import {
-  SystemDataLogPanel,
+  EkgSpo2Monitor,
   MagneticWaveGauge,
   OrganXrayViewport,
-  QrmaOscilloscope,
-  SegmentProgressBar,
-  SevenSegmentBanner,
   TestItemIndicator,
-  VerticalLevelBar,
 } from './components/QrmaInstrumentWidgets';
 import { SummaryAdviceView } from './components/SummaryAdviceView';
 import { HistoryView } from './components/HistoryView';
@@ -61,12 +57,12 @@ export default function App() {
   // Scanning console state (60-second real-time countdown across 30 organs)
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanProgress, setScanProgress] = useState<number>(36);
-  const [countdownSec, setCountdownSec] = useState<number>(60);
   const [tickSeed, setTickSeed] = useState<number>(1);
   const [saveNotice, setSaveNotice] = useState<string>('');
   const [showGripPrompt, setShowGripPrompt] = useState<boolean>(false);
   const [usbState, setUsbState] = useState<QrmaUsbState>(() => qrmaUsb.getState());
   const scanTimerRef = useRef<number | null>(null);
+  const saveNoticeTimerRef = useRef<number | null>(null);
   const startedWithHardwareRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -94,6 +90,9 @@ export default function App() {
       if (scanTimerRef.current !== null) {
         window.clearInterval(scanTimerRef.current);
       }
+      if (saveNoticeTimerRef.current !== null) {
+        window.clearTimeout(saveNoticeTimerRef.current);
+      }
     };
   }, []);
 
@@ -105,7 +104,6 @@ export default function App() {
     startedWithHardwareRef.current = false;
     setIsScanning(false);
     setScanProgress(0);
-    setCountdownSec(60);
     setShowGripPrompt(true);
     if (qrmaUsb.getState().status === 'connected') {
       void qrmaUsb.sendFrame(buildQrmaIdlePacket(false));
@@ -120,7 +118,6 @@ export default function App() {
     startedWithHardwareRef.current = false;
     setIsScanning(false);
     setScanProgress(0);
-    setCountdownSec(60);
     if (qrmaUsb.getState().status === 'connected') {
       void qrmaUsb.sendFrame(buildQrmaIdlePacket(false));
     }
@@ -142,7 +139,6 @@ export default function App() {
     setActiveTab('scanner');
     setIsScanning(true);
     setScanProgress(0);
-    setCountdownSec(60);
     setSaveNotice('');
     if (currentScan.organs[0]) {
       setSelectedOrganId(currentScan.organs[0].id);
@@ -169,10 +165,8 @@ export default function App() {
       stepIndex += 1;
       const elapsedMs = Math.min(durationMs, Date.now() - startTime);
       const pct = Math.min(100, (elapsedMs / durationMs) * 100);
-      const remainingSec = Math.max(0, Math.ceil((durationMs - elapsedMs) / 1000));
 
       setScanProgress(pct);
-      setCountdownSec(remainingSec);
       setTickSeed((s) => s + 1);
 
       // Step through all 30 organs evenly (2 seconds per organ over 60 seconds)
@@ -219,7 +213,6 @@ export default function App() {
         setSelectedOrganId('gula_darah');
         setIsScanning(false);
         setScanProgress(100);
-        setCountdownSec(0);
         setSaveNotice('Pemindaian 30 organ selesai dan tersimpan.');
       }
     }, 125);
@@ -294,7 +287,13 @@ export default function App() {
       return exists ? prev : [freshScan, ...prev];
     });
     setSaveNotice(`Hasil ${patient.name} tersimpan ke Riwayat.`);
-    window.setTimeout(() => setSaveNotice(''), 3200);
+    if (saveNoticeTimerRef.current !== null) {
+      window.clearTimeout(saveNoticeTimerRef.current);
+    }
+    saveNoticeTimerRef.current = window.setTimeout(() => {
+      setSaveNotice('');
+      saveNoticeTimerRef.current = null;
+    }, 3200);
   };
 
   const handleLoadHistoryScan = (scan: ScanRecord) => {
@@ -312,14 +311,6 @@ export default function App() {
   const selectedOrgan =
     currentScan.organs.find((o) => o.id === selectedOrganId) || currentScan.organs[0];
 
-  const sevenSegValue = isScanning
-    ? Math.round(selectedOrgan.resonanceFreqHz * 100 + (tickSeed % 9) * 3)
-    : Math.round(selectedOrgan.resonanceFreqHz * 100);
-
-  const verticalLevelPct = isScanning
-    ? 45 + Math.sin(tickSeed * 0.65) * 35
-    : Math.max(25, Math.min(92, selectedOrgan.overallScore));
-
   if (activeTab === 'intro') {
     return (
       <>
@@ -330,23 +321,55 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen qrma-stage-bg text-slate-100 flex flex-col">
+    <div className="h-dvh w-full overflow-hidden qrma-stage-bg text-slate-100 flex flex-col">
       <LandscapeGuard />
       {/* Top Bar Contract: 3 exact zones */}
-      <header className="no-print sticky top-0 z-30 bg-[#053585]/95 border-b border-sky-200/20 px-3 sm:px-6 py-2.5 sm:py-3">
-        <div className="w-[95%] max-w-[1368px] mx-auto flex items-center justify-between gap-4 sm:gap-8">
-          <button
-            type="button"
-            onClick={() => setActiveTab('intro')}
-            className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <img
-              src="/assets/aistudio/file_00000000c34c8207969bf039f17363dd_977c0cca.png"
-              alt="Ikon Quantum Analyzer"
-              className="w-7 h-7 rounded-md object-cover shrink-0"
-            />
-            <span>Quantum Analyzer</span>
-          </button>
+      <header className="no-print shrink-0 z-30 bg-[#053585]/95 border-b border-sky-200/20 px-2.5 sm:px-5 py-1.5 sm:py-2">
+        <div className="w-[95%] max-w-[1368px] mx-auto flex items-center justify-between gap-3 sm:gap-6">
+          <div className="inline-flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (usbState.status === 'connected') {
+                  void qrmaUsb.disconnect();
+                } else {
+                  void qrmaUsb.requestAndConnect();
+                }
+              }}
+              aria-label={
+                usbState.status === 'connected'
+                  ? 'USB Terhubung (klik untuk memutuskan)'
+                  : usbState.status === 'connecting'
+                  ? 'Menghubungkan USB...'
+                  : 'USB Belum Terhubung (klik untuk menyambung)'
+              }
+              title={
+                usbState.status === 'connected'
+                  ? 'USB Terhubung — QRMA 999 (5608:0808)'
+                  : 'USB Belum Terhubung — Klik untuk menyambung QRMA 999 (5608:0808)'
+              }
+              className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 transition-all shrink-0 cursor-pointer border-2 ${
+                usbState.status === 'connected'
+                  ? 'border-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)]'
+                  : 'border-sky-200/70 hover:border-white qrma-usb-blink'
+              }`}
+            >
+              <img
+                src="/assets/aistudio/file_0000000098488211a27a828fe0b367ba_2cc3bda8.png"
+                alt="Ikon PT. Victoria Duta Expansi"
+                referrerPolicy="no-referrer"
+                className="w-full h-full rounded-full object-contain"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('intro')}
+              className="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer hover:text-sky-100 transition-colors"
+            >
+              Quantum Analyzer
+            </button>
+          </div>
 
           <nav className="hidden sm:flex items-center gap-5 text-xs sm:text-sm font-medium">
             {(
@@ -373,40 +396,6 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                if (usbState.status === 'connected') {
-                  void qrmaUsb.disconnect();
-                } else {
-                  void qrmaUsb.requestAndConnect();
-                }
-              }}
-              aria-label={
-                usbState.status === 'connected'
-                  ? 'USB Terhubung (klik untuk memutuskan)'
-                  : usbState.status === 'connecting'
-                  ? 'Menghubungkan USB...'
-                  : 'USB Belum Terhubung (klik untuk menyambung)'
-              }
-              title={
-                usbState.status === 'connected'
-                  ? 'USB Terhubung — QRMA 999 (5608:0808)'
-                  : 'USB Belum Terhubung — Klik untuk menyambung QRMA 999 (5608:0808)'
-              }
-              className={`inline-flex items-center justify-center w-9 h-8 rounded border transition-colors shrink-0 cursor-pointer ${
-                usbState.status === 'connected'
-                  ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-400 hover:bg-emerald-500/25'
-                  : 'bg-red-500/15 border-red-400/60 text-red-500 hover:bg-red-500/25'
-              }`}
-            >
-              <Usb
-                className={`w-4 h-4 ${
-                  usbState.status === 'connected' ? '' : 'qrma-usb-blink'
-                }`}
-              />
-            </button>
-
             <button
               type="button"
               onClick={isScanning ? cancelQuantumScan : startQuantumScan}
@@ -440,13 +429,7 @@ export default function App() {
         </nav>
       </header>
 
-      <main
-        className={`flex-1 w-[95%] max-w-[1368px] mx-auto ${
-          activeTab === 'scanner'
-            ? 'flex flex-col justify-center px-1 sm:px-4 py-2'
-            : 'px-2 sm:px-4 py-4'
-        }`}
-      >
+      <main className="flex-1 min-h-0 w-[95%] max-w-[1368px] mx-auto overflow-hidden flex flex-col px-1 sm:px-3 py-1.5 sm:py-2">
         {activeTab === 'patient' && (
           <PatientDataView
             patient={patient}
@@ -457,93 +440,74 @@ export default function App() {
         )}
 
         {activeTab === 'scanner' && (
-          <section className="relative w-full">
-            <div className="w-full pb-1">
-              <div className="w-full max-w-[1292px] mx-auto">
-                <div className="relative z-10 grid grid-cols-12 gap-2.5 lg:gap-4 items-stretch px-1 sm:px-3">
-                  {/* LEFT COLUMN: Oscilloscope + 7-Segment + 60s Bar + Vertical Meter + Organ X-Ray */}
-                  <div className="col-span-4 min-w-0 flex flex-col gap-2 bg-[#084db3]/45 p-2 lg:p-2.5 border border-sky-200/25">
-                    <QrmaOscilloscope
-                      frequencyHz={selectedOrgan.resonanceFreqHz}
+          <section className="relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+            <div className="flex-1 min-h-0 w-full max-w-[1292px] mx-auto flex flex-col overflow-hidden">
+              <div className="flex-1 min-h-0 relative z-10 grid grid-cols-12 gap-2 lg:gap-3 items-stretch px-1 sm:px-2 overflow-hidden">
+                {/* LEFT + CENTER AREA (col-span-7): Extended EKG/SpO2 waveform reaching the body column */}
+                <div className="col-span-7 min-w-0 min-h-0 flex flex-col gap-1.5 lg:gap-2 overflow-hidden">
+                  <div className="shrink-0 bg-[#084db3]/45 p-1 lg:p-1.5 border border-sky-200/25">
+                    <EkgSpo2Monitor
+                      organ={selectedOrgan}
                       isScanning={isScanning}
-                      progress={scanProgress}
+                      tickSeed={tickSeed}
                       usbConnected={usbState.status === 'connected'}
                       usbSensorValue={usbState.lastSensorValue}
                     />
+                  </div>
 
-                    <SevenSegmentBanner
-                      value={sevenSegValue}
-                      polarityPositive={selectedOrgan.status === 'normal'}
-                    />
+                  <div className="flex-1 min-h-0 grid grid-cols-7 gap-2 lg:gap-3 items-stretch overflow-hidden">
+                    {/* Organ X-Ray Viewport */}
+                    <div className="col-span-4 min-w-0 min-h-0 bg-[#084db3]/45 p-1 lg:p-1.5 border border-sky-200/25 flex flex-col overflow-hidden">
+                      <OrganXrayViewport
+                        organ={selectedOrgan}
+                        isScanning={isScanning}
+                        scanProgress={scanProgress}
+                      />
+                    </div>
 
-                    <SegmentProgressBar
-                      countdownSec={countdownSec}
-                      progress={scanProgress}
-                    />
+                    {/* Telemetry Gauges */}
+                    <div className="col-span-3 min-w-0 min-h-0 flex flex-col gap-1.5 lg:gap-2.5 overflow-hidden">
+                      <TestItemIndicator
+                        organ={selectedOrgan}
+                        isScanning={isScanning}
+                        tickSeed={tickSeed}
+                      />
 
-                    <div className="flex gap-2 flex-1 min-h-[165px] lg:min-h-[210px]">
-                      <div className="shrink-0">
-                        <VerticalLevelBar levelPercent={verticalLevelPct} />
-                      </div>
-                      <div className="flex-1">
-                        <OrganXrayViewport
-                          organ={selectedOrgan}
-                          isScanning={isScanning}
-                          scanProgress={scanProgress}
-                        />
-                      </div>
+                      <MagneticWaveGauge
+                        score={selectedOrgan.overallScore}
+                        isScanning={isScanning}
+                        tickSeed={tickSeed}
+                      />
                     </div>
                   </div>
-
-                  {/* CENTER COLUMN: 3 Stacked Telemetry Modules */}
-                  <div className="col-span-3 min-w-0 flex flex-col justify-between gap-2">
-                    <TestItemIndicator
-                      organ={selectedOrgan}
-                      isScanning={isScanning}
-                      tickSeed={tickSeed}
-                    />
-
-                    <MagneticWaveGauge
-                      score={selectedOrgan.overallScore}
-                      isScanning={isScanning}
-                      tickSeed={tickSeed}
-                    />
-
-                    <SystemDataLogPanel
-                      organ={selectedOrgan}
-                      isScanning={isScanning}
-                      scanProgress={scanProgress}
-                      tickSeed={tickSeed}
-                      usbState={usbState}
-                    />
-                  </div>
-
-                  {/* RIGHT COLUMN: Full-Body Rotating Human Scanner with Laser Sweep */}
-                  <div className="col-span-5 min-w-0 flex flex-col">
-                    <QuantumBody3D
-                      organs={currentScan.organs}
-                      selectedOrganId={selectedOrganId}
-                      onSelectOrgan={(id) => setSelectedOrganId(id)}
-                      isScanning={isScanning}
-                      scanProgress={scanProgress}
-                    />
-                  </div>
                 </div>
 
-                {/* Perspective Floor Slab beneath the 3-column instrument stage */}
-                <div className="-mt-4 relative z-0">
-                  <div className="h-9 qrma-perspective-floor border-b-2 border-[#03235c] shadow-lg" />
+                {/* RIGHT COLUMN: Static Full-Body Human Scanner with Laser Sweep */}
+                <div className="col-span-5 min-w-0 min-h-0 flex flex-col overflow-hidden">
+                  <QuantumBody3D
+                    organs={currentScan.organs}
+                    selectedOrganId={selectedOrganId}
+                    onSelectOrgan={(id) => setSelectedOrganId(id)}
+                    isScanning={isScanning}
+                    scanProgress={scanProgress}
+                    gender={patient.gender}
+                  />
                 </div>
+              </div>
+
+              {/* Perspective Floor Slab beneath the 3-column instrument stage */}
+              <div className="-mt-2 shrink-0 relative z-0">
+                <div className="h-4 sm:h-5 lg:h-7 qrma-perspective-floor border-b-2 border-[#03235c] shadow-lg" />
               </div>
             </div>
 
-            {/* 4 Crisp White Console Action Buttons in Horizontal Row */}
-            <div className="mt-3 flex items-center justify-center gap-4 sm:gap-7 overflow-x-auto px-2">
+            {/* 4 Crisp Console Action Buttons in Horizontal Row */}
+            <div className="shrink-0 mt-1.5 flex items-center justify-center gap-2 sm:gap-4 px-2">
               <button
                 type="button"
                 onClick={startQuantumScan}
                 disabled={isScanning}
-                className={`min-w-[104px] sm:min-w-[132px] px-5 sm:px-6 py-2 text-sm font-semibold rounded-[2px] shadow-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-w-[78px] sm:min-w-[112px] px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-[2px] shadow-md transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isScanning
                     ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                     : 'bg-white text-slate-900 hover:bg-sky-50 active:translate-y-px'
@@ -555,7 +519,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={cancelQuantumScan}
-                className="min-w-[104px] sm:min-w-[132px] px-5 sm:px-6 py-2 text-sm font-semibold bg-white text-slate-900 rounded-[2px] shadow-md hover:bg-sky-50 active:translate-y-px transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-w-[78px] sm:min-w-[112px] px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold bg-white text-slate-900 rounded-[2px] shadow-md hover:bg-sky-50 active:translate-y-px transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Cancel
               </button>
@@ -563,7 +527,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleSaveScan}
-                className="min-w-[104px] sm:min-w-[132px] px-5 sm:px-6 py-2 text-sm font-semibold bg-white text-slate-900 rounded-[2px] shadow-md hover:bg-sky-50 active:translate-y-px transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-w-[72px] sm:min-w-[104px] px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold bg-white text-slate-900 rounded-[2px] shadow-md hover:bg-sky-50 active:translate-y-px transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Save
               </button>
@@ -571,15 +535,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('hasil')}
-                className="min-w-[104px] sm:min-w-[132px] px-5 sm:px-6 py-2 text-sm font-semibold bg-white text-slate-900 rounded-[2px] shadow-md hover:bg-sky-50 active:translate-y-px transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-w-[80px] sm:min-w-[112px] px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold bg-white text-slate-900 rounded-[2px] shadow-md hover:bg-sky-50 active:translate-y-px transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Laporan
               </button>
             </div>
 
             {saveNotice && (
-              <div className="mt-2.5 flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-200">
-                <Check className="w-4 h-4" />
+              <div className="pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2 z-30 bg-[#042050]/95 border border-emerald-400/45 rounded-md px-3 py-1 flex items-center gap-1.5 text-[11px] font-medium text-emerald-200 shadow-lg whitespace-nowrap">
+                <Check className="w-3.5 h-3.5" />
                 <span>{saveNotice}</span>
               </div>
             )}
@@ -611,6 +575,11 @@ export default function App() {
       <GripSensorPromptModal
         open={showGripPrompt}
         onClose={() => setShowGripPrompt(false)}
+        usbConnected={usbState.status === 'connected'}
+        usbError={usbState.errorMessage}
+        onConnectUsb={() => {
+          void qrmaUsb.requestAndConnect();
+        }}
       />
     </div>
   );

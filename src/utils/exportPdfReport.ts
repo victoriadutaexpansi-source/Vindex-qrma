@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { KEY_HIGHLIGHT_IDS } from '../data/quantumData';
 import { ScanRecord, StatusLevel } from '../types/quantum';
+import { summarizeComplaintCategories } from './complaintCategories';
 
 type JsPdfWithAutoTable = jsPDF & {
   lastAutoTable?: { finalY: number };
@@ -148,8 +149,48 @@ export function exportScanReportPdf(scan: ScanRecord): string {
     doc.text(kpi.value, kx + 3, y + 13);
   });
 
+  // 3 Complaint Categories Summary Table (based on warning-status organs)
+  const complaintCategories = summarizeComplaintCategories(scan.organs);
+  y += 23;
+  doc.setTextColor(7, 45, 110);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.text('RANGKUMAN KATEGORI KELUHAN (NILAI PERINGATAN)', margin, y);
+
+  autoTable(doc, {
+    startY: y + 3,
+    margin: { left: margin, right: margin },
+    theme: 'grid',
+    headStyles: {
+      fillColor: [185, 28, 28],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.5,
+    },
+    bodyStyles: {
+      fontSize: 8,
+      textColor: [15, 23, 42],
+      cellPadding: 2.2,
+    },
+    columnStyles: {
+      0: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
+      1: { cellWidth: 46, fontStyle: 'bold' },
+      2: { cellWidth: 30, halign: 'center' },
+      3: { cellWidth: 'auto' },
+    },
+    head: [['Rank', 'Kategori Keluhan', 'Organ Peringatan', 'Daftar Organ Peringatan']],
+    body: complaintCategories.map((cat) => [
+      cat.isPrimary ? 'UTAMA' : `#${cat.rank}`,
+      cat.title,
+      `${cat.warningCount} / ${cat.totalOrgans} (${cat.warningRatioPct}%)`,
+      cat.warningOrgans.length > 0
+        ? cat.warningOrgans.map((o) => o.shortName).join(', ')
+        : 'Tidak ada organ peringatan',
+    ]),
+  });
+
   // 7 Highlight Biomarkers Table
-  y += 24;
+  y = (doc.lastAutoTable?.finalY ?? y + 35) + 7;
   doc.setTextColor(7, 45, 110);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);

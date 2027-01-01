@@ -53,14 +53,14 @@ export const OrganInspectorView: React.FC<OrganInspectorViewProps> = ({
   const activeOrgan = organs.find((o) => o.id === selectedOrganId) || filteredOrgans[0] || organs[0];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+    <div className="h-full min-h-0 grid grid-cols-12 gap-2.5 sm:gap-4 items-stretch overflow-hidden">
       {/* Left Column: 30-Organ Selector & Filter List */}
-      <aside className="md:col-span-5 bg-[#0a2147] border border-sky-300/15 rounded-xl p-5 flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-4 border-b border-sky-300/15 pb-3">
-          <div>
-            <h2 className="text-base font-bold text-white">Daftar 30 Organ & Sistem Tubuh</h2>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Pilih organ untuk melihat parameter resonansi dan saran kesehatan
+      <aside className="col-span-5 min-h-0 h-full bg-[#0a2147] border border-sky-300/15 rounded-xl p-2.5 sm:p-4 flex flex-col gap-2 overflow-hidden">
+        <div className="flex items-baseline justify-between gap-2 border-b border-sky-300/15 pb-1.5 shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-xs sm:text-sm font-bold text-white truncate">Daftar 30 Organ</h2>
+            <p className="text-[10px] text-slate-300 truncate hidden sm:block">
+              Pilih organ untuk melihat parameter resonansi
             </p>
           </div>
           <span className="text-xs font-mono tabular-nums text-sky-300 whitespace-nowrap shrink-0">
@@ -123,7 +123,7 @@ export const OrganInspectorView: React.FC<OrganInspectorViewProps> = ({
         </div>
 
         {/* Organ List */}
-        <div className="max-h-[540px] overflow-y-auto pr-1 divide-y divide-sky-300/10">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1 divide-y divide-sky-300/10">
           {filteredOrgans.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-400">
               Tidak ada organ yang cocok dengan filter pencarian.
@@ -169,7 +169,7 @@ export const OrganInspectorView: React.FC<OrganInspectorViewProps> = ({
       </aside>
 
       {/* Right Column: Detailed Clinical Biomarker Table & Advice */}
-      <section className="md:col-span-7 bg-[#0a2147] border border-sky-300/15 rounded-xl p-6 flex flex-col gap-6">
+      <section className="col-span-7 min-h-0 h-full overflow-y-auto bg-[#0a2147] border border-sky-300/15 rounded-xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4">
         {/* Organ Header */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sky-300/15 pb-4">
           <div className="max-w-xl">
