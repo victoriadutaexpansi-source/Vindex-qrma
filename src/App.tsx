@@ -355,7 +355,7 @@ export default function App() {
               }`}
             >
               <img
-                src="/assets/aistudio/file_0000000098488211a27a828fe0b367ba_2cc3bda8.png"
+                src="./assets/aistudio/file_0000000098488211a27a828fe0b367ba_2cc3bda8.png"
                 alt="Ikon PT. Victoria Duta Expansi"
                 referrerPolicy="no-referrer"
                 className="w-full h-full rounded-full object-contain"
