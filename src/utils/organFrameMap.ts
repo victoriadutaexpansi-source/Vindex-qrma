@@ -1,3 +1,4 @@
+
 export type AnatomicalShotKey =
   | 'cranial'
   | 'heart'
@@ -12,18 +13,19 @@ export type AnatomicalShotKey =
   | 'knee';
 
 export const ORGAN_SCAN_IMAGES: Record<AnatomicalShotKey, string> = {
-  cranial: '/assets/aistudio/1798783048043_a414ad5d.jpg',
-  heart: '/assets/aistudio/1798782670953_3ba662ea.jpg',
-  lungs: '/assets/aistudio/1798782698720_4833b6aa.jpg',
-  stomach: '/assets/aistudio/1798782865848_26cd25f1.jpg',
-  intestines: '/assets/aistudio/1798782827687_d1888d40.jpg',
-  liver: '/assets/aistudio/1798782896282_dd616689.jpg',
-  gallbladder: '/assets/aistudio/1798782956818_6d2b6c66.jpg',
-  pancreas: '/assets/aistudio/1798782986922_17b92196.jpg',
-  kidneys: '/assets/aistudio/1798782930198_9820cc12.jpg',
-  pelvis: '/assets/aistudio/1798783019155_eae36259.jpg',
-  knee: '/assets/aistudio/1798783076098_8d48af88.jpg',
+  cranial: './assets/aistudio/1798783048043_a414ad5d.jpg',
+  heart: './assets/aistudio/1798782670953_3ba662ea.jpg',
+  lungs: './assets/aistudio/1798782698720_4833b6aa.jpg',
+  stomach: './assets/aistudio/1798782865848_26cd25f1.jpg',
+  intestines: './assets/aistudio/1798782827687_d1888d40.jpg',
+  liver: './assets/aistudio/1798782896282_dd616689.jpg',
+  gallbladder: './assets/aistudio/1798782956818_6d2b6c66.jpg',
+  pancreas: './assets/aistudio/1798782986922_17b92196.jpg',
+  kidneys: './assets/aistudio/1798782930198_9820cc12.jpg',
+  pelvis: './assets/aistudio/1798783019155_eae36259.jpg',
+  knee: './assets/aistudio/1798783076098_8d48af88.jpg',
 };
+
 
 export interface OrganVisualMapping {
   shot: AnatomicalShotKey;
