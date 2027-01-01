@@ -1,14 +1,16 @@
 {
-  "name": "react-example",
+  "name": "vindex-analyzer",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "desktop": "electron .",
+    "dist:win32": "electron-builder --win nsis --ia32"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -35,6 +37,40 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "@types/express": "^4.17.21",
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.vindex.analyzer",
+    "productName": "VINDEX ANALYZER",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "ia32"
+          ]
+        }
+      ],
+      "artifactName": "VINDEX-ANALYZER-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "VINDEX ANALYZER"
+    }
   }
 }

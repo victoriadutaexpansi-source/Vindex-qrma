@@ -1,0 +1,12 @@
+VINDEX ANALYZER - GITHUB EXE BUILD
+
+1. Upload the contents of this folder to the root of your GitHub repository (branch main).
+2. Keep the .github/workflows/build-exe.yml file and the electron/main.cjs file in their folders.
+3. Commit the changes.
+4. Open the repository's Actions tab.
+5. Select "Build VINDEX ANALYZER EXE" and choose Run workflow.
+6. When the run succeeds, download the VINDEX-ANALYZER-Windows-32bit artifact.
+7. Extract the downloaded artifact ZIP and run the installer EXE.
+
+The workflow targets a 32-bit (ia32) Windows installer using Electron 22.
+Test on the actual Windows 7 computer before relying on it. Windows 7 and Electron 22 are obsolete and no longer receive normal security updates.
