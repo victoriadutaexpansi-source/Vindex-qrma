@@ -121,7 +121,7 @@ export const SummaryAdviceView: React.FC<SummaryAdviceViewProps> = ({
       <section className="print-surface shrink-0 bg-[#0a2147] border border-sky-300/20 rounded-xl px-3 py-2 sm:px-4 sm:py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src="/assets/aistudio/file_0000000098488211a27a828fe0b367ba_2cc3bda8.png"
+            src="./assets/aistudio/file_0000000098488211a27a828fe0b367ba_2cc3bda8.png"
             alt="Logo PT. Victoria Duta Expansi"
             referrerPolicy="no-referrer"
             className="w-8 h-8 rounded-full bg-white object-contain p-0.5 shrink-0 hidden sm:block"
