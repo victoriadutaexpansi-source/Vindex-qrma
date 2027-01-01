@@ -1,0 +1,61 @@
+
+name: Build VINDEX ANALYZER EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Electron
+        run: npm install --no-save --legacy-peer-deps electron@22.3.27 electron-builder@24.9.1
+
+      - name: Prepare Electron
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force electron
+          @'
+          const { app, BrowserWindow } = require('electron');
+          const path = require('path');
+          app.whenReady().then(() => {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 800,
+              autoHideMenuBar: true
+            });
+            win.loadFile(path.join(__dirname, '../dist/index.html'));
+          });
+          '@ | Set-Content electron/main.cjs
+
+          $p = Get-Content package.json -Raw | ConvertFrom-Json
+          $p | Add-Member -NotePropertyName main -NotePropertyValue "electron/main.cjs" -Force
+          $p | ConvertTo-Json -Depth 100 | Set-Content package.json
+
+      - name: Build VINDEX
+        run: npm run build
+
+      - name: Create EXE
+        run: npx electron-builder --win nsis --ia32 --config.directories.output=dist-electron
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: VINDEX-ANALYZER-EXE
+          path: dist-electron/*.exe
+          if-no-files-found: error
